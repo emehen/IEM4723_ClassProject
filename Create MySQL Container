@@ -1,0 +1,3 @@
+To create a MySQL container, we will follow the steps below:
+  Run a docker run command to open MySQL database.
+  Then, once connected, you can interact with your database 

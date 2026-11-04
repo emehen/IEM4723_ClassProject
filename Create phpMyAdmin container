@@ -1,0 +1,7 @@
+docker run -d \
+  --name project-phpmyadmin \
+  --network project-network \
+  -p 8080:80 \
+  -e PMA_HOST=project-mysql \
+  -e PMA_PORT=3306 \
+  phpmyadmin

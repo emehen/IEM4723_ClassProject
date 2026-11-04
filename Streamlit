@@ -1,0 +1,14 @@
+  streamlit:
+    build:
+      context: /Users/elanormehen/Desktop/project
+    container_name: streamlit-container
+    restart: always
+    ports:
+      - "8501:8501"
+    environment:
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: OSUGoPokes
+      DB_NAME: iem4723_mysql_tutorial
+    depends_on:
+      - mysql

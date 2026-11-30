@@ -182,7 +182,7 @@ if page == "Crash Overview":
         x="Number of Crashes",
         y="Crash Type",
         orientation="h",
-        title="Top 10 First Crash Types"
+        title="Top 10 Crash Types"
     )
 
     fig_types.update_layout(
@@ -221,7 +221,7 @@ elif page == "Crash Locations":
         height=600,
         map_style="open-street-map",
         title="Chicago Crash Locations",
-        center={"lat": 41.8781, "lon": -87.6298},
+               center={"lat": 41.8781, "lon": -87.6298},
     )
 
     st.plotly_chart(fig, width="stretch")
@@ -229,19 +229,19 @@ elif page == "Crash Locations":
     st.subheader("Top 10 Crash Locations")
 
     locations = (
-        df["location"]
-        .fillna("Unknown")
+        df["street_name"]
+        .dropna()
         .value_counts()
         .head(10)
         .reset_index()
     )
 
-    locations.columns = ["Location", "Crashes"]
+    locations.columns = ["Street Name", "Crashes"]
 
     fig = px.bar(
         locations,
         x="Crashes",
-        y="Location",
+        y="Street Name",
         orientation="h",
         title="Most Common Crash Locations"
     )

@@ -1,11 +1,7 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
-import os
-import redis
-
-from sqlalchemy import create_engine
-from io import StringIO
+from pathlib import Path
 
 # --------------------------------------------------
 # PAGE CONFIGURATION
@@ -16,117 +12,42 @@ st.set_page_config(
     layout="wide"
 )
 
-
 # --------------------------------------------------
-# LOAD DATA FROM MYSQL AND REDIS
+# LOAD DATA
 # --------------------------------------------------
 
-# Connect to MySQL
-engine = create_engine(
-    "mysql+pymysql://crashuser:crashpassword@mysql:3306/chicago_crashes"
-)
+@st.cache_data
+def load_data():
 
-# Connect to Redis
-cache = redis.Redis(host="redis", port=6379)
+    file_path = Path(__file__).resolve().parents[1] / "data" / "combined_crashes.csv"
 
-# Check if data is already saved in Redis
-cached_data = cache.get("crash_data")
+    df = pd.read_csv(file_path)
 
-if cached_data:
-    df = pd.read_json(StringIO(cached_data.decode("utf-8")))
-    st.sidebar.success("Data loaded from Redis cache")
+    df["crash_date"] = pd.to_datetime(df["crash_date"], errors="coerce")
 
-else:
-    query = """
-    SELECT
-    f.crash_record_id,
-    f.crash_date,
-    f.first_crash_type,
-    f.crash_type,
-    f.damage,
-    f.num_units,
-    f.crash_month,
-    f.crash_hour,
-    f.crash_day_of_week,
-    c.trafficway_type,
-    c.lane_cnt,
-    c.alignment,
-    c.roadway_surface_cond,
-    c.road_defect,
-    c.posted_speed_limit,
-    c.traffic_control_device,
-    c.device_condition,
-    c.weather_condition,
-    c.lighting_condition,
-    c.work_zone_i,
-    c.work_zone_type,
-    c.workers_present_i,
-    l.latitude,
-    l.longitude,
-    l.location,
-    l.street_no,
-    l.street_direction,
-    l.street_name,
-    l.beat_of_occurrence,
-    i.most_severe_injury,
-    i.injuries_total,
-    i.injuries_fatal,
-    i.injuries_incapacitating,
-    i.injuries_non_incapacitating,
-    i.injuries_reported_not_evident,
-    i.injuries_no_indication,
-    i.injuries_unknown,
-    ca.prim_contributory_cause,
-    ca.sec_contributory_cause,
-    ca.dooring_i
-FROM Crash_Facts f
-LEFT JOIN Crash_Conditions c
-    ON f.crash_record_id = c.crash_record_id
-LEFT JOIN Crash_Locations l
-    ON f.crash_record_id = l.crash_record_id
-LEFT JOIN Crash_Injuries i
-    ON f.crash_record_id = i.crash_record_id
-LEFT JOIN Crash_Causes ca
-    ON f.crash_record_id = ca.crash_record_id
-    """
+    numeric_columns = [
+        "injuries_total",
+        "injuries_fatal",
+        "injuries_incapacitating",
+        "injuries_non_incapacitating",
+        "injuries_reported_not_evident",
+        "injuries_no_indication",
+        "injuries_unknown",
+        "num_units",
+        "latitude",
+        "longitude",
+        "crash_hour",
+        "crash_month",
+        "posted_speed_limit"
+    ]
 
-    df = pd.read_sql(query, engine)
+    for column in numeric_columns:
+        df[column] = pd.to_numeric(df[column], errors="coerce")
 
-    cache.setex(
-        "crash_data",
-        300,
-        df.to_json(date_format="iso")
-    )
+    return df
 
-    st.sidebar.success("Data loaded from MySQL and saved to Redis")
-# Clean date column
-df["crash_date"] = pd.to_datetime(
-    df["crash_date"], errors="coerce"
-)
 
-# Clean numeric columns
-numeric_columns = [
-    "injuries_total",
-    "injuries_fatal",
-    "injuries_incapacitating",
-    "injuries_non_incapacitating",
-    "injuries_reported_not_evident",
-    "injuries_no_indication",
-    "injuries_unknown",
-    "num_units",
-    "latitude",
-    "longitude",
-    "crash_hour",
-    "crash_month",
-    "posted_speed_limit",
-    "lane_cnt",
-    "street_no",
-    "beat_of_occurrence"
-]
-
-for column in numeric_columns:
-    df[column] = pd.to_numeric(df[column], errors="coerce")
-
+df = load_data()
 
 # --------------------------------------------------
 # SIDEBAR NAVIGATION
@@ -145,7 +66,6 @@ page = st.sidebar.radio(
         "Roadway & Work Zones"
     ]
 )
-
 
 # --------------------------------------------------
 # CRASH OVERVIEW

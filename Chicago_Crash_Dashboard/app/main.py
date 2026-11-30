@@ -222,7 +222,6 @@ elif page == "Crash Locations":
         map_style="open-street-map",
         title="Chicago Crash Locations",
         center={"lat": 41.8781, "lon": -87.6298},
-        zoom=9
     )
 
     st.plotly_chart(fig, width="stretch")

@@ -1,8 +1,11 @@
-
 import streamlit as st
 import pandas as pd
 import plotly.express as px
-from pathlib import Path
+import os
+import redis
+
+from sqlalchemy import create_engine
+from io import StringIO
 
 # --------------------------------------------------
 # PAGE CONFIGURATION
@@ -13,42 +16,117 @@ st.set_page_config(
     layout="wide"
 )
 
+
 # --------------------------------------------------
-# LOAD DATA
+# LOAD DATA FROM MYSQL AND REDIS
 # --------------------------------------------------
 
-@st.cache_data
-def load_data():
+# Connect to MySQL
+engine = create_engine(
+    "mysql+pymysql://crashuser:crashpassword@mysql:3306/chicago_crashes"
+)
 
-    file_path = Path(__file__).resolve().parents[1] / "data" / "combined_crashes.csv"
+# Connect to Redis
+cache = redis.Redis(host="redis", port=6379)
 
-    df = pd.read_csv(file_path)
+# Check if data is already saved in Redis
+cached_data = cache.get("crash_data")
 
-    df["crash_date"] = pd.to_datetime(df["crash_date"], errors="coerce")
+if cached_data:
+    df = pd.read_json(StringIO(cached_data.decode("utf-8")))
+    st.sidebar.success("Data loaded from Redis cache")
 
-    numeric_columns = [
-        "injuries_total",
-        "injuries_fatal",
-        "injuries_incapacitating",
-        "injuries_non_incapacitating",
-        "injuries_reported_not_evident",
-        "injuries_no_indication",
-        "injuries_unknown",
-        "num_units",
-        "latitude",
-        "longitude",
-        "crash_hour",
-        "crash_month",
-        "posted_speed_limit"
-    ]
+else:
+    query = """
+    SELECT
+    f.crash_record_id,
+    f.crash_date,
+    f.first_crash_type,
+    f.crash_type,
+    f.damage,
+    f.num_units,
+    f.crash_month,
+    f.crash_hour,
+    f.crash_day_of_week,
+    c.trafficway_type,
+    c.lane_cnt,
+    c.alignment,
+    c.roadway_surface_cond,
+    c.road_defect,
+    c.posted_speed_limit,
+    c.traffic_control_device,
+    c.device_condition,
+    c.weather_condition,
+    c.lighting_condition,
+    c.work_zone_i,
+    c.work_zone_type,
+    c.workers_present_i,
+    l.latitude,
+    l.longitude,
+    l.location,
+    l.street_no,
+    l.street_direction,
+    l.street_name,
+    l.beat_of_occurrence,
+    i.most_severe_injury,
+    i.injuries_total,
+    i.injuries_fatal,
+    i.injuries_incapacitating,
+    i.injuries_non_incapacitating,
+    i.injuries_reported_not_evident,
+    i.injuries_no_indication,
+    i.injuries_unknown,
+    ca.prim_contributory_cause,
+    ca.sec_contributory_cause,
+    ca.dooring_i
+FROM Crash_Facts f
+LEFT JOIN Crash_Conditions c
+    ON f.crash_record_id = c.crash_record_id
+LEFT JOIN Crash_Locations l
+    ON f.crash_record_id = l.crash_record_id
+LEFT JOIN Crash_Injuries i
+    ON f.crash_record_id = i.crash_record_id
+LEFT JOIN Crash_Causes ca
+    ON f.crash_record_id = ca.crash_record_id
+    """
 
-    for column in numeric_columns:
-        df[column] = pd.to_numeric(df[column], errors="coerce")
+    df = pd.read_sql(query, engine)
 
-    return df
+    cache.setex(
+        "crash_data",
+        300,
+        df.to_json(date_format="iso")
+    )
 
+    st.sidebar.success("Data loaded from MySQL and saved to Redis")
+# Clean date column
+df["crash_date"] = pd.to_datetime(
+    df["crash_date"], errors="coerce"
+)
 
-df = load_data()
+# Clean numeric columns
+numeric_columns = [
+    "injuries_total",
+    "injuries_fatal",
+    "injuries_incapacitating",
+    "injuries_non_incapacitating",
+    "injuries_reported_not_evident",
+    "injuries_no_indication",
+    "injuries_unknown",
+    "num_units",
+    "latitude",
+    "longitude",
+    "crash_hour",
+    "crash_month",
+    "posted_speed_limit",
+    "lane_cnt",
+    "street_no",
+    "beat_of_occurrence"
+]
+
+for column in numeric_columns:
+    df[column] = pd.to_numeric(df[column], errors="coerce")
+
 
 # --------------------------------------------------
 # SIDEBAR NAVIGATION
@@ -68,6 +146,7 @@ page = st.sidebar.radio(
     ]
 )
 
+
 # --------------------------------------------------
 # CRASH OVERVIEW
 # --------------------------------------------------
@@ -81,6 +160,12 @@ if page == "Crash Overview":
         "across Chicago."
     )
 
+    # ----------------------------------------------
+    # FILTERS
+    # ----------------------------------------------
+
+    st.sidebar.subheader("Dashboard Filters")
+
     # Date filter
 
     min_date = df["crash_date"].min().date()
@@ -93,24 +178,63 @@ if page == "Crash Overview":
         max_value=max_date
     )
 
+    # Crash type filter
+
+    crash_type_options = sorted(
+        df["first_crash_type"].dropna().unique().tolist()
+    )
+
+    selected_crash_type = st.sidebar.selectbox(
+        "Select Crash Type",
+        ["All Crash Types"] + crash_type_options
+    )
+
+    # Weather condition filter
+
+    weather_options = sorted(
+        df["weather_condition"].dropna().unique().tolist()
+    )
+
+    selected_weather = st.sidebar.selectbox(
+        "Select Weather Condition",
+        ["All Weather Conditions"] + weather_options
+    )
+
+    # ----------------------------------------------
+    # APPLY FILTERS
+    # ----------------------------------------------
+
+    filtered_df = df.copy()
+
     if len(date_range) == 2:
 
         start_date, end_date = date_range
 
-        filtered_df = df[
-            (df["crash_date"].dt.date >= start_date) &
-            (df["crash_date"].dt.date <= end_date)
+        filtered_df = filtered_df[
+            (filtered_df["crash_date"].dt.date >= start_date) &
+            (filtered_df["crash_date"].dt.date <= end_date)
         ]
 
-    else:
-        filtered_df = df.copy()
+    if selected_crash_type != "All Crash Types":
 
-    # Key performance indicators
+        filtered_df = filtered_df[
+            filtered_df["first_crash_type"] == selected_crash_type
+        ]
+
+    if selected_weather != "All Weather Conditions":
+
+        filtered_df = filtered_df[
+            filtered_df["weather_condition"] == selected_weather
+        ]
+
+    # ----------------------------------------------
+    # KEY PERFORMANCE INDICATORS
+    # ----------------------------------------------
 
     total_crashes = len(filtered_df)
 
     fatal_crashes = (
-        filtered_df["injuries_fatal"].dropna() > 0
+        filtered_df["injuries_fatal"].fillna(0) > 0
     ).sum()
 
     total_injuries = filtered_df["injuries_total"].sum()
@@ -121,7 +245,10 @@ if page == "Crash Overview":
 
     col1.metric("Total Crashes", f"{total_crashes:,}")
 
-    col2.metric("Crashes with Reported Fatal Injuries", f"{fatal_crashes:,}")
+    col2.metric(
+        "Crashes with Reported Fatal Injuries",
+        f"{fatal_crashes:,}"
+    )
 
     col3.metric("Reported Injuries", f"{total_injuries:,.0f}")
 
@@ -132,7 +259,9 @@ if page == "Crash Overview":
 
     st.divider()
 
-    # Monthly crash trends
+    # ----------------------------------------------
+    # MONTHLY CRASH TRENDS
+    # ----------------------------------------------
 
     st.subheader("Monthly Crash Trends")
 
@@ -161,35 +290,45 @@ if page == "Crash Overview":
         st.plotly_chart(fig_trend, width="stretch")
 
     else:
-        st.info("No crashes found for the selected date range.")
+        st.info("No crashes found for the selected filters.")
 
-    # Most common crash types
+    # ----------------------------------------------
+    # MOST COMMON CRASH TYPES
+    # ----------------------------------------------
 
     st.subheader("Most Common First Crash Types")
 
-    crash_types = (
-        filtered_df["first_crash_type"]
-        .fillna("Unknown")
-        .value_counts()
-        .head(10)
-        .reset_index()
-    )
+    if not filtered_df.empty:
 
-    crash_types.columns = ["Crash Type", "Number of Crashes"]
+        crash_types = (
+            filtered_df["first_crash_type"]
+            .fillna("Unknown")
+            .value_counts()
+            .head(10)
+            .reset_index()
+        )
 
-    fig_types = px.bar(
-        crash_types,
-        x="Number of Crashes",
-        y="Crash Type",
-        orientation="h",
-        title="Top 10 Crash Types"
-    )
+        crash_types.columns = [
+            "Crash Type",
+            "Number of Crashes"
+        ]
 
-    fig_types.update_layout(
-        yaxis={"categoryorder": "total ascending"}
-    )
+        fig_types = px.bar(
+            crash_types,
+            x="Number of Crashes",
+            y="Crash Type",
+            orientation="h",
+            title="Top 10 First Crash Types"
+        )
 
-    st.plotly_chart(fig_types, width="stretch")
+        fig_types.update_layout(
+            yaxis={"categoryorder": "total ascending"}
+        )
+
+        st.plotly_chart(fig_types, width="stretch")
+
+    else:
+        st.info("No crash types to display for these filters.")
 
 
 # --------------------------------------------------

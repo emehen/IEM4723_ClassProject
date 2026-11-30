@@ -220,7 +220,7 @@ elif page == "Crash Locations":
         zoom=9,
         height=600,
         map_style="open-street-map",
-        title="Chicago Crash Locations"
+        title="Chicago Crash Locations",
         center={"lat": 41.8781, "lon": -87.6298},
         zoom=9,
     )

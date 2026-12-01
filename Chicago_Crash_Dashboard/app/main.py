@@ -632,26 +632,6 @@ elif page == "Time Analysis":
 
     st.plotly_chart(fig, width="stretch")
 
-    st.subheader("Crashes by Day of Week")
-
-    days = (
-        df["crash_day_of_week"]
-        .fillna("Unknown")
-        .value_counts()
-        .reset_index()
-    )
-
-    days.columns = ["Day", "Crashes"]
-
-    fig = px.bar(
-        days,
-        x="Day",
-        y="Crashes",
-        title="Crashes by Day of Week"
-    )
-
-    st.plotly_chart(fig, width="stretch")
-
     st.subheader("Crashes by Month")
 
     months = (

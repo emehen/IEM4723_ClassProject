@@ -269,8 +269,6 @@ elif page == "Crash Locations":
         (df["longitude"] != 0)
     ]
 
-    st.metric("Crashes with Valid Coordinates", f"{len(map_df):,}")
-
     st.subheader("Crash Locations Map")
     
 # Date filter
@@ -345,7 +343,7 @@ elif page == "Crash Locations":
     st.subheader("Top 10 Crash Locations")
 
     locations = (
-        df["street_name"]
+        map_df["street_name"]
         .dropna()
         .value_counts()
         .head(10)

@@ -271,6 +271,27 @@ elif page == "Crash Locations":
     st.metric("Crashes with Valid Coordinates", f"{len(map_df):,}")
 
     st.subheader("Crash Locations Map")
+    
+# Date filter
+    min_date = df["crash_date"].min().date()
+    max_date = df["crash_date"].max().date()
+
+    date_range = st.sidebar.date_input(
+        "Select Crash Date Range",
+        value=(min_date, max_date),
+        min_value=min_date,
+        max_value=max_date
+    )
+
+    # Crash type filter
+    crash_type_options = sorted(
+        df["first_crash_type"].dropna().unique().tolist()
+    )
+
+    selected_crash_type = st.sidebar.selectbox(
+        "Select Crash Type",
+        ["All Crash Types"] + crash_type_options
+    )
 
     fig = px.scatter_map(
         map_df,

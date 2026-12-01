@@ -261,15 +261,6 @@ elif page == "Crash Locations":
     st.title("Chicago Crash Locations")
 
     st.write("Explore where crashes occurred throughout Chicago.")
-
-    map_df = df[
-        (df["latitude"].notna()) &
-        (df["longitude"].notna()) &
-        (df["latitude"] != 0) &
-        (df["longitude"] != 0)
-    ]
-
-    st.subheader("Crash Locations Map")
     
 # Date filter
     min_date = df["crash_date"].min().date()

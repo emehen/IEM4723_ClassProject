@@ -783,24 +783,6 @@ elif page == "Roadway & Work Zones":
 
     st.plotly_chart(fig, width="stretch")
 
-    st.subheader("Work Zone Crashes")
-
-    work_zones = (
-        df["work_zone_i"]
-        .fillna("Unknown")
-        .value_counts()
-        .reset_index()
-    )
-
-    work_zones.columns = ["Work Zone", "Crashes"]
-
-    fig = px.bar(
-        work_zones,
-        x="Work Zone",
-        y="Crashes"
-    )
-
-    st.plotly_chart(fig, width="stretch")
 # Date filter
     min_date = df["crash_date"].min().date()
     max_date = df["crash_date"].max().date()

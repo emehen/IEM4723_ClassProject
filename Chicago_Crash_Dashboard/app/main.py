@@ -661,6 +661,49 @@ elif page == "Time Analysis":
 
     st.plotly_chart(fig, width="stretch")
 
+# Date filter
+    min_date = df["crash_date"].min().date()
+    max_date = df["crash_date"].max().date()
+
+    date_range = st.sidebar.date_input(
+        "Select Crash Date Range",
+        value=(min_date, max_date),
+        min_value=min_date,
+        max_value=max_date
+    )
+
+
+# Crash type filter
+    crash_type_options = sorted(
+        df["first_crash_type"].dropna().unique().tolist()
+    )
+
+    selected_crash_type = st.sidebar.selectbox(
+        "Select Crash Type",
+        ["All Crash Types"] + crash_type_options
+    )
+
+    # Weather condition filter
+    weather_options = sorted(
+        df["weather_condition"].dropna().unique().tolist()
+    )
+
+# Apply filters
+    filtered_df = df.copy()
+
+    if len(date_range) == 2:
+        start_date, end_date = date_range
+
+        filtered_df = filtered_df[
+            (filtered_df["crash_date"].dt.date >= start_date) &
+            (filtered_df["crash_date"].dt.date <= end_date)
+        ]
+
+    if selected_crash_type != "All Crash Types":
+        filtered_df = filtered_df[
+            filtered_df["first_crash_type"] == selected_crash_type
+        ]
+
 
 # --------------------------------------------------
 # ROADWAY & WORK ZONES

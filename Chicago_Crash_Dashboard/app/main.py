@@ -470,87 +470,7 @@ elif page == "Injuries & Severity":
 
 elif page == "Conditions & Causes":
 
-    st.title("Crash Conditions & Causes")
-
-    st.subheader("Weather Conditions")
-
-    weather = (
-        df["weather_condition"]
-        .fillna("Unknown")
-        .value_counts()
-        .head(10)
-        .reset_index()
-    )
-
-    weather.columns = ["Weather", "Crashes"]
-
-    fig = px.bar(
-        weather,
-        x="Weather",
-        y="Crashes"
-    )
-
-    st.plotly_chart(fig, width="stretch")
-
-    st.subheader("Lighting Conditions")
-
-    lighting = (
-        df["lighting_condition"]
-        .fillna("Unknown")
-        .value_counts()
-        .reset_index()
-    )
-
-    lighting.columns = ["Lighting", "Crashes"]
-
-    fig = px.bar(
-        lighting,
-        x="Lighting",
-        y="Crashes"
-    )
-
-    st.plotly_chart(fig, width="stretch")
-
-    st.subheader("Road Surface Conditions")
-
-    road = (
-        df["roadway_surface_cond"]
-        .fillna("Unknown")
-        .value_counts()
-        .reset_index()
-    )
-
-    road.columns = ["Road Condition", "Crashes"]
-
-    fig = px.bar(
-        road,
-        x="Road Condition",
-        y="Crashes"
-    )
-
-    st.plotly_chart(fig, width="stretch")
-
-    st.subheader("Primary Contributing Causes")
-
-    causes = (
-        df["prim_contributory_cause"]
-        .fillna("Unknown")
-        .value_counts()
-        .head(10)
-        .reset_index()
-    )
-
-    causes.columns = ["Cause", "Crashes"]
-
-    fig = px.bar(
-        causes,
-        x="Crashes",
-        y="Cause",
-        orientation="h"
-    )
-
-    st.plotly_chart(fig, width="stretch")
-# Date filter
+    # Date filter
     min_date = df["crash_date"].min().date()
     max_date = df["crash_date"].max().date()
 
@@ -572,11 +492,6 @@ elif page == "Conditions & Causes":
         ["All Crash Types"] + crash_type_options
     )
 
-    # Weather condition filter
-    weather_options = sorted(
-        df["weather_condition"].dropna().unique().tolist()
-    )
-
 # Apply filters
     filtered_df = df.copy()
 
@@ -592,6 +507,87 @@ elif page == "Conditions & Causes":
         filtered_df = filtered_df[
             filtered_df["first_crash_type"] == selected_crash_type
         ]
+    st.title("Crash Conditions & Causes")
+
+    st.subheader("Weather Conditions")
+
+    weather = (
+        filtered_df["weather_condition"]
+        .fillna("Unknown")
+        .value_counts()
+        .head(10)
+        .reset_index()
+    )
+
+    weather.columns = ["Weather", "Crashes"]
+
+    fig = px.bar(
+        weather,
+        x="Weather",
+        y="Crashes"
+    )
+
+    st.plotly_chart(fig, width="stretch")
+
+    st.subheader("Lighting Conditions")
+
+    lighting = (
+        filtered_df["lighting_condition"]
+        .fillna("Unknown")
+        .value_counts()
+        .reset_index()
+    )
+
+    lighting.columns = ["Lighting", "Crashes"]
+
+    fig = px.bar(
+        lighting,
+        x="Lighting",
+        y="Crashes"
+    )
+
+    st.plotly_chart(fig, width="stretch")
+
+    st.subheader("Road Surface Conditions")
+
+    road = (
+        filtered_df["roadway_surface_cond"]
+        .fillna("Unknown")
+        .value_counts()
+        .reset_index()
+    )
+
+    road.columns = ["Road Condition", "Crashes"]
+
+    fig = px.bar(
+        road,
+        x="Road Condition",
+        y="Crashes"
+    )
+
+    st.plotly_chart(fig, width="stretch")
+
+    st.subheader("Primary Contributing Causes")
+
+    causes = (
+        filtered_df["prim_contributory_cause"]
+        .fillna("Unknown")
+        .value_counts()
+        .head(10)
+        .reset_index()
+    )
+
+    causes.columns = ["Cause", "Crashes"]
+
+    fig = px.bar(
+        causes,
+        x="Crashes",
+        y="Cause",
+        orientation="h"
+    )
+
+    st.plotly_chart(fig, width="stretch")
+
 
 # --------------------------------------------------
 # TIME ANALYSIS

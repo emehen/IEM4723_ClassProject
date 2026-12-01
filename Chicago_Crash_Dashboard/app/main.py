@@ -639,7 +639,7 @@ elif page == "Time Analysis":
     st.subheader("Crashes by Hour")
 
     hours = (
-        df_filtered["crash_hour"]
+        filtered_df["crash_hour"]
         .value_counts()
         .sort_index()
         .reset_index()
@@ -659,7 +659,7 @@ elif page == "Time Analysis":
     st.subheader("Crashes by Month")
 
     months = (
-        df_filtered["crash_month"]
+        filtered_df["crash_month"]
         .value_counts()
         .sort_index()
         .reset_index()

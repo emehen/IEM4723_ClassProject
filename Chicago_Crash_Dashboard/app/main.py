@@ -434,6 +434,7 @@ elif page == "Injuries & Severity":
 
     st.plotly_chart(fig, width="stretch")
 # Date filter
+
     min_date = df["crash_date"].min().date()
     max_date = df["crash_date"].max().date()
 
@@ -444,8 +445,8 @@ elif page == "Injuries & Severity":
         max_value=max_date
     )
 
+    # Crash type filter
 
-# Crash type filter
     crash_type_options = sorted(
         df["first_crash_type"].dropna().unique().tolist()
     )
@@ -454,16 +455,11 @@ elif page == "Injuries & Severity":
         "Select Crash Type",
         ["All Crash Types"] + crash_type_options
     )
-
-    # Weather condition filter
-    weather_options = sorted(
-        df["weather_condition"].dropna().unique().tolist()
-    )
-
-# Apply filters
+ # APPLY FILTERS
     filtered_df = df.copy()
 
     if len(date_range) == 2:
+
         start_date, end_date = date_range
 
         filtered_df = filtered_df[
@@ -472,9 +468,11 @@ elif page == "Injuries & Severity":
         ]
 
     if selected_crash_type != "All Crash Types":
+
         filtered_df = filtered_df[
             filtered_df["first_crash_type"] == selected_crash_type
         ]
+
 
 # --------------------------------------------------
 # CONDITIONS & CAUSES

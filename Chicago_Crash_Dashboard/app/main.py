@@ -293,6 +293,12 @@ elif page == "Crash Locations":
         ["All Crash Types"] + crash_type_options
     )
 
+    # Weather condition filter
+    weather_options = sorted(
+        df["weather_condition"].dropna().unique().tolist()
+    )
+
+
     # Apply filters
     filtered_df = df.copy()
 
@@ -309,6 +315,18 @@ elif page == "Crash Locations":
             filtered_df["first_crash_type"] == selected_crash_type
         ]
 
+
+    # Map data
+    map_df = filtered_df[
+        (filtered_df["latitude"].notna()) &
+        (filtered_df["longitude"].notna()) &
+        (filtered_df["latitude"] != 0) &
+        (filtered_df["longitude"] != 0)
+    ]
+
+    st.metric("Crashes with Valid Coordinates", f"{len(map_df):,}")
+
+    st.subheader("Crash Locations Map")
     
     fig = px.scatter_map(
         map_df,

@@ -690,70 +690,7 @@ elif page == "Time Analysis":
 
 elif page == "Roadway & Work Zones":
 
-    st.title("Roadway & Work Zone Analysis")
-
-    st.subheader("Trafficway Types")
-
-    trafficways = (
-        df["trafficway_type"]
-        .fillna("Unknown")
-        .value_counts()
-        .head(10)
-        .reset_index()
-    )
-
-    trafficways.columns = ["Trafficway", "Crashes"]
-
-    fig = px.bar(
-        trafficways,
-        x="Crashes",
-        y="Trafficway",
-        orientation="h"
-    )
-
-    st.plotly_chart(fig, width="stretch")
-
-    st.subheader("Posted Speed Limits")
-
-    speeds = (
-        df["posted_speed_limit"]
-        .value_counts()
-        .sort_index()
-        .reset_index()
-    )
-
-    speeds.columns = ["Speed Limit", "Crashes"]
-
-    fig = px.bar(
-        speeds,
-        x="Speed Limit",
-        y="Crashes"
-    )
-
-    st.plotly_chart(fig, width="stretch")
-
-    st.subheader("Traffic Control Devices")
-
-    controls = (
-        df["traffic_control_device"]
-        .fillna("Unknown")
-        .value_counts()
-        .head(10)
-        .reset_index()
-    )
-
-    controls.columns = ["Traffic Control", "Crashes"]
-
-    fig = px.bar(
-        controls,
-        x="Crashes",
-        y="Traffic Control",
-        orientation="h"
-    )
-
-    st.plotly_chart(fig, width="stretch")
-
-# Date filter
+    # Date filter
     min_date = df["crash_date"].min().date()
     max_date = df["crash_date"].max().date()
 
@@ -795,3 +732,65 @@ elif page == "Roadway & Work Zones":
         filtered_df = filtered_df[
             filtered_df["first_crash_type"] == selected_crash_type
         ]
+    st.title("Roadway & Work Zone Analysis")
+
+    st.subheader("Trafficway Types")
+
+    trafficways = (
+        filtered_df["trafficway_type"]
+        .fillna("Unknown")
+        .value_counts()
+        .head(10)
+        .reset_index()
+    )
+
+    trafficways.columns = ["Trafficway", "Crashes"]
+
+    fig = px.bar(
+        trafficways,
+        x="Crashes",
+        y="Trafficway",
+        orientation="h"
+    )
+
+    st.plotly_chart(fig, width="stretch")
+
+    st.subheader("Posted Speed Limits")
+
+    speeds = (
+        filtered_df["posted_speed_limit"]
+        .value_counts()
+        .sort_index()
+        .reset_index()
+    )
+
+    speeds.columns = ["Speed Limit", "Crashes"]
+
+    fig = px.bar(
+        speeds,
+        x="Speed Limit",
+        y="Crashes"
+    )
+
+    st.plotly_chart(fig, width="stretch")
+
+    st.subheader("Traffic Control Devices")
+
+    controls = (
+        filtered_df["traffic_control_device"]
+        .fillna("Unknown")
+        .value_counts()
+        .head(10)
+        .reset_index()
+    )
+
+    controls.columns = ["Traffic Control", "Crashes"]
+
+    fig = px.bar(
+        controls,
+        x="Crashes",
+        y="Traffic Control",
+        orientation="h"
+    )
+
+    st.plotly_chart(fig, width="stretch")

@@ -643,24 +643,21 @@ elif page == "Time Analysis":
 
     months.columns = ["Month", "Crashes"]
 
+    months["Month"] = months["Month"].apply(
+        lambda x: calendar.month_name[int(x)]
+    )
+
     fig = px.bar(
         months,
         x="Month",
         y="Crashes",
-        title="Crashes by Month of Year"
+        title="Crashes by Month of Year",
+        category_orders={
+            "Month": list(calendar.month_name)[1:]
+        }
     )
 
     st.plotly_chart(fig, width="stretch")
-# Date filter
-    min_date = df["crash_date"].min().date()
-    max_date = df["crash_date"].max().date()
-
-    date_range = st.sidebar.date_input(
-        "Select Crash Date Range",
-        value=(min_date, max_date),
-        min_value=min_date,
-        max_value=max_date
-    )
 
 
 # Crash type filter

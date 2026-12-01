@@ -293,6 +293,23 @@ elif page == "Crash Locations":
         ["All Crash Types"] + crash_type_options
     )
 
+    # Apply filters
+    filtered_df = df.copy()
+
+    if len(date_range) == 2:
+        start_date, end_date = date_range
+
+        filtered_df = filtered_df[
+            (filtered_df["crash_date"].dt.date >= start_date) &
+            (filtered_df["crash_date"].dt.date <= end_date)
+        ]
+
+    if selected_crash_type != "All Crash Types":
+        filtered_df = filtered_df[
+            filtered_df["first_crash_type"] == selected_crash_type
+        ]
+
+    
     fig = px.scatter_map(
         map_df,
         lat="latitude",

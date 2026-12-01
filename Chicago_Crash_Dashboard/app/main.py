@@ -360,69 +360,7 @@ elif page == "Crash Locations":
 
 elif page == "Injuries & Severity":
 
-    st.title("Injuries & Crash Severity")
-
-    col1, col2, col3 = st.columns(3)
-
-    col1.metric(
-        "Total Injuries",
-        f"{df['injuries_total'].sum():,.0f}"
-    )
-
-    col2.metric(
-        "Fatal Injuries",
-        f"{df['injuries_fatal'].sum():,.0f}"
-    )
-
-    col3.metric(
-        "Crashes with Fatal Injuries",
-        f"{(df['injuries_fatal'].dropna() > 0).sum():,}"
-    )
-
-    st.subheader("Most Severe Injuries")
-
-    severity = (
-        df["most_severe_injury"]
-        .fillna("Unknown")
-        .value_counts()
-        .reset_index()
-    )
-
-    severity.columns = ["Injury Type", "Crashes"]
-
-    fig = px.bar(
-        severity,
-        x="Injury Type",
-        y="Crashes",
-        title="Crashes by Most Severe Injury"
-    )
-
-    st.plotly_chart(fig, width="stretch")
-
-    st.subheader("Types of Injuries")
-
-    injury_types = df[
-        [
-            "injuries_fatal",
-            "injuries_incapacitating",
-            "injuries_non_incapacitating",
-            "injuries_reported_not_evident",
-            "injuries_no_indication",
-            "injuries_unknown"
-        ]
-    ].sum().reset_index()
-
-    injury_types.columns = ["Injury Type", "Total"]
-
-    fig = px.bar(
-        injury_types,
-        x="Injury Type",
-        y="Total",
-        title="Reported Injury Counts"
-    )
-
-    st.plotly_chart(fig, width="stretch")
-# Date filter
+    # Date filter
 
     min_date = df["crash_date"].min().date()
     max_date = df["crash_date"].max().date()
@@ -461,6 +399,69 @@ elif page == "Injuries & Severity":
         filtered_df = filtered_df[
             filtered_df["first_crash_type"] == selected_crash_type
         ]
+    st.title("Injuries & Crash Severity")
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric(
+        "Total Injuries",
+        f"{filtered_df['injuries_total'].sum():,.0f}"
+    )
+
+    col2.metric(
+        "Fatal Injuries",
+        f"{filtered_df['injuries_fatal'].sum():,.0f}"
+    )
+
+    col3.metric(
+        "Crashes with Fatal Injuries",
+        f"{(filtered_df['injuries_fatal'].dropna() > 0).sum():,}"
+    )
+
+    st.subheader("Most Severe Injuries")
+
+    severity = (
+        filtered_df["most_severe_injury"]
+        .fillna("Unknown")
+        .value_counts()
+        .reset_index()
+    )
+
+    severity.columns = ["Injury Type", "Crashes"]
+
+    fig = px.bar(
+        severity,
+        x="Injury Type",
+        y="Crashes",
+        title="Crashes by Most Severe Injury"
+    )
+
+    st.plotly_chart(fig, width="stretch")
+
+    st.subheader("Types of Injuries")
+
+    injury_types = filtered_df[
+        [
+            "injuries_fatal",
+            "injuries_incapacitating",
+            "injuries_non_incapacitating",
+            "injuries_reported_not_evident",
+            "injuries_no_indication",
+            "injuries_unknown"
+        ]
+    ].sum().reset_index()
+
+    injury_types.columns = ["Injury Type", "Total"]
+
+    fig = px.bar(
+        injury_types,
+        x="Injury Type",
+        y="Total",
+        title="Reported Injury Counts"
+    )
+
+    st.plotly_chart(fig, width="stretch")
+
 
 
 # --------------------------------------------------
